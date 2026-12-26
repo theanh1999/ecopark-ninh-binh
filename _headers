@@ -13,6 +13,21 @@ https://*.workers.dev/*
 /feed.xml
   Content-Type: application/rss+xml; charset=utf-8
 
+# Lưu đệm trình duyệt (mặc định Cloudflare là max-age=0: lần nào cũng phải hỏi lại máy chủ).
+# CSS/JS: 1 ngày, ảnh: 7 ngày. tools/build.py gắn mã phiên bản (?v=...) vào địa chỉ CSS, JS và ảnh,
+# nên sửa tệp rồi chạy build là khách nhận bản mới ngay; quên build thì bản cũ còn hiện tới hết hạn lưu đệm.
+/css/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+/js/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+/images/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+
 # Phòng khi .assetsignore không được áp dụng: không cho lập chỉ mục thư mục nguồn
 /content/*
   X-Robots-Tag: noindex, nofollow

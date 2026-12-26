@@ -19,6 +19,7 @@ Cách dùng
   python3 tools/build.py            Sinh toàn bộ và in cảnh báo (nếu có)
 """
 import datetime as dt
+import hashlib
 import html
 import json
 import re
@@ -41,6 +42,70 @@ WARNINGS = []
 
 def warn(msg):
     WARNINGS.append(msg)
+
+
+def asset_ver(rel):
+    """Mã phiên bản ngắn theo nội dung tệp, gắn vào địa chỉ CSS/JS (?v=...).
+
+    Trình duyệt được phép lưu đệm CSS/JS nhiều ngày (xem _headers); mỗi khi tệp đổi,
+    mã này đổi theo nên khách luôn nhận bản mới ngay sau khi triển khai.
+    """
+    if rel not in _VER_CACHE:
+        _VER_CACHE[rel] = hashlib.sha1((ROOT / rel).read_bytes()).hexdigest()[:8]
+    return _VER_CACHE[rel]
+
+
+_VER_CACHE = {}
+IMG_REF_RE = re.compile(
+    r"""(?<=["'(\s,])((?:\.\./|/)?images/[A-Za-z0-9_./-]+?\.(?:webp|jpe?g|png|svg))(?:\?v=[0-9a-f]+)?(?=["')\s,])""")
+
+
+def version_images(text):
+    """Gắn mã phiên bản (?v=...) vào địa chỉ ảnh nội bộ trong HTML/CSS.
+
+    Ảnh được trình duyệt lưu đệm nhiều ngày; nhờ mã này, thay một ảnh rồi build lại là khách thấy ảnh mới ngay.
+    Địa chỉ tuyệt đối (og:image, dữ liệu có cấu trúc) được giữ nguyên.
+    """
+    def repl(m):
+        ref = m.group(1)
+        rel = ref[3:] if ref.startswith("../") else ref.lstrip("/")
+        if not (ROOT / rel).is_file():
+            return m.group(0)
+        return "%s?v=%s" % (ref, asset_ver(rel))
+    return IMG_REF_RE.sub(repl, text)
+
+
+def refresh_images():
+    """Tạo các bản WebP còn thiếu hoặc cũ hơn ảnh gốc (tools/optimize_images.py, cần Pillow)."""
+    try:
+        import optimize_images
+    except ImportError:
+        warn("không chạy được bước tạo ảnh WebP (cần Pillow: pip3 install Pillow)")
+        return
+    made = optimize_images.run(quiet=True)
+    if made:
+        print("Đã tạo/cập nhật %d tệp ảnh WebP" % made)
+
+
+def version_css():
+    """Gắn mã phiên bản cho ảnh nền trong CSS (phải chạy trước khi tính mã phiên bản của chính tệp CSS)."""
+    for rel in ("css/styles.css", "css/article.css"):
+        path = ROOT / rel
+        old = path.read_text(encoding="utf-8")
+        new = version_images(old)
+        if new != old:
+            path.write_text(new, encoding="utf-8")
+
+
+def webp_variant(image, suffix=""):
+    """Bản WebP của một ảnh (tạo bằng tools/optimize_images.py); chưa có thì dùng ảnh gốc."""
+    path = Path(image)
+    cand = path.with_name(path.stem + suffix + ".webp")
+    if (ROOT / cand).exists():
+        return cand.as_posix()
+    if path.suffix.lower() in (".jpg", ".jpeg", ".png"):
+        warn("chưa có %s — chạy python3 tools/optimize_images.py" % cand.as_posix())
+    return image
 
 
 def e(value):
@@ -197,13 +262,13 @@ def head(site, title, description, url, image, og_type="website", extra="", robo
     <link rel="alternate" type="application/rss+xml" title="{site_name} — {blog_title}" href="/feed.xml">
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="/css/article.css">
+    <link rel="stylesheet" href="/css/article.css?v={css_ver}">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 {extra}</head>
 <body>
 """.format(title=e(title), desc=e(description), robots=robots, url=e(url), og_type=og_type, img=e(img_abs),
-           site_name=e(site["site_name"]), blog_title=e(BLOG_TITLE), extra=extra)
+           site_name=e(site["site_name"]), blog_title=e(BLOG_TITLE), extra=extra, css_ver=asset_ver("css/article.css"))
 
 
 def header(site, active=""):
@@ -262,12 +327,18 @@ def footer(site, posts):
     <a class="float-zalo" href="{zalo}" target="_blank" rel="noopener" aria-label="Tham gia nhóm Zalo">Zalo</a>
     <a class="float-call" href="tel:{phone}" aria-label="Gọi {phone_display}">{phone_icon}</a>
 </div>
-<script src="/js/site.js" defer></script>
+<nav class="mobile-cta-bar" aria-label="Liên hệ nhanh trên điện thoại">
+    <a href="tel:{phone}">{phone_icon} Gọi</a>
+    <a href="{zalo}" target="_blank" rel="noopener">{chat_icon} Zalo</a>
+    <a class="is-primary" href="/#contact">{send_icon} Đăng ký</a>
+</nav>
+<script src="/js/site.js?v={js_ver}" defer></script>
 </body>
 </html>
 """.format(disclosure=e(site["disclosure"]), fb=e(site["facebook"]), zalo=e(site["zalo_group"]), tiktok=e(site["tiktok"]),
            latest=latest, blog=BLOG, phone=e(site["phone"]), phone_display=e(site["phone_display"]), email=e(site["email"]),
-           hours=e(site["hours"]), year=year, label=e(site["site_label"]), phone_icon=ICON["phone"])
+           hours=e(site["hours"]), year=year, label=e(site["site_label"]), phone_icon=ICON["phone"], js_ver=asset_ver("js/site.js"),
+           chat_icon=ICON["chat"], send_icon=ICON["send"])
 
 
 def publisher_node(site):
@@ -321,7 +392,7 @@ def post_card(p, heading="h3"):
         <p>{desc}</p>
         <div class="post-card-meta"><span>{cal} {date}</span><span>{clock} {minutes} phút đọc</span></div>
     </div>
-</article>""".format(blog=BLOG, slug=p["slug"], img=e(p["image"]), cat=e(p["category"]), h=heading, title=e(p["title"]),
+</article>""".format(blog=BLOG, slug=p["slug"], img=e(webp_variant(p["image"], "-640")), cat=e(p["category"]), h=heading, title=e(p["title"]),
                      desc=e(p["description"]), cal=ICON["calendar"], date=fmt_date(p["updated"]), clock=ICON["clock"], minutes=p["minutes"])
 
 
@@ -407,7 +478,7 @@ def render_post(site, post, posts):
            updated=fmt_date(post["updated"]), updated_note=updated_note, clock=ICON["clock"], minutes=post["minutes"]))
 
     out.append('<figure class="article-cover"><img src="/%s" alt="%s" width="1200" height="630" fetchpriority="high" decoding="async">%s</figure>\n' % (
-        e(post["image"]), e(post.get("image_alt") or post["title"]),
+        e(webp_variant(post["image"])), e(post.get("image_alt") or post["title"]),
         "<figcaption>%s</figcaption>" % e(post["image_caption"]) if post.get("image_caption") else ""))
 
     if post.get("summary"):
@@ -519,7 +590,7 @@ def render_blog_index(site, posts):
     <div class="post-card-meta"><span>{cal} {date}</span><span>{clock} {minutes} phút đọc</span></div>
     <a class="btn btn-primary" href="/{blog}/{slug}/">Đọc bài viết {arrow}</a></div>
 </article>
-""".format(blog=BLOG, slug=f["slug"], img=e(f["image"]), cat=e(f["category"]), title=e(f["title"]), desc=e(f["description"]),
+""".format(blog=BLOG, slug=f["slug"], img=e(webp_variant(f["image"])), cat=e(f["category"]), title=e(f["title"]), desc=e(f["description"]),
            cal=ICON["calendar"], date=fmt_date(f["updated"]), clock=ICON["clock"], minutes=f["minutes"], arrow=ICON["arrow"]))
 
     for c in cats:
@@ -654,11 +725,14 @@ def inject_home(site, posts):
     path = ROOT / "index.html"
     text = path.read_text(encoding="utf-8")
     original = text
+    text = re.sub(r'(href="css/styles\.css)(?:\?v=[0-9a-f]+)?"', r'\1?v=%s"' % asset_ver("css/styles.css"), text)
+    text = re.sub(r'(src="js/main\.js)(?:\?v=[0-9a-f]+)?"', r'\1?v=%s"' % asset_ver("js/main.js"), text)
     text = inject_between(text, "<!-- BUILD:HOME-JSONLD:START -->", "<!-- BUILD:HOME-JSONLD:END -->",
                           home_jsonld(site, text) + "    ", "dữ liệu có cấu trúc của trang chủ")
     start, end = "<!-- BUILD:LATEST-POSTS:START -->", "<!-- BUILD:LATEST-POSTS:END -->"
     if start not in text or end not in text:
         warn("index.html chưa có cặp đánh dấu BUILD:LATEST-POSTS — bỏ qua phần bài viết mới trên trang chủ")
+        text = version_images(text)
         if text != original:
             path.write_text(text, encoding="utf-8")
         return text
@@ -674,10 +748,10 @@ def inject_home(site, posts):
                             <div class="news-meta"><span><i class="far fa-calendar-alt"></i> {date}</span><span><i class="far fa-clock"></i> {minutes} phút đọc</span></div>
                         </div>
                     </article>
-                </div>""".format(blog=BLOG, slug=p["slug"], img=e(p["image"]), cat=e(p["category"]), title=e(p["title"]), desc=e(p["description"]),
+                </div>""".format(blog=BLOG, slug=p["slug"], img=e(webp_variant(p["image"], "-640")), cat=e(p["category"]), title=e(p["title"]), desc=e(p["description"]),
                                  date=fmt_date(p["updated"]), minutes=p["minutes"]))
     block = start + "\n" + "\n".join(cards) + "\n                " + end
-    new = text[: text.index(start)] + block + text[text.index(end) + len(end):]
+    new = version_images(text[: text.index(start)] + block + text[text.index(end) + len(end):])
     if new != original:
         path.write_text(new, encoding="utf-8")
     return new
@@ -708,6 +782,7 @@ def check_links(outputs):
     for rel, text in outputs.items():
         for href in set(re.findall(r'(?:href|src)="(/[^"]*)"', text)):
             path, _, frag = href.partition("#")
+            path = path.split("?")[0]
             target = ROOT / path.lstrip("/")
             if path.endswith("/"):
                 target = target / "index.html"
@@ -715,10 +790,16 @@ def check_links(outputs):
                 warn("%s: liên kết nội bộ hỏng → %s" % (rel, href))
             elif path == "/" and frag and frag not in home_ids:
                 warn("%s: trang chủ không có mục #%s" % (rel, frag))
+        if rel == "index.html":
+            for src in set(re.findall(r'(?:href|src)="((?:images|css|js)/[^"?#]+)', text)):
+                if not (ROOT / src).exists():
+                    warn("index.html: không tìm thấy tệp %s" % src)
 
 
 # ---------------------------------------------------------------- main
 def main():
+    refresh_images()
+    version_css()
     site = load_site()
     posts = [load_doc(p, "post") for p in sorted(POSTS_DIR.glob("*.html"))]
     pages = [load_doc(p, "page") for p in sorted(PAGES_DIR.glob("*.html"))]
@@ -750,11 +831,21 @@ def main():
                 d.rmdir()
                 print("  đã xoá bài cũ: %s/%s/" % (BLOG, d.name))
 
+    for rel in outputs:
+        if rel.endswith(".html"):
+            outputs[rel] = version_images(outputs[rel])
     for rel, text in outputs.items():
         target = ROOT / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
     home = inject_home(site, posts)
+    page404 = ROOT / "404.html"
+    if page404.exists():
+        old = page404.read_text(encoding="utf-8")
+        new = re.sub(r'(href="/css/article\.css)(?:\?v=[0-9a-f]+)?"', r'\1?v=%s"' % asset_ver("css/article.css"), old)
+        new = version_images(new)
+        if new != old:
+            page404.write_text(new, encoding="utf-8")
     checked = {k: v for k, v in outputs.items() if k.endswith(".html")}
     if home:
         checked["index.html"] = home

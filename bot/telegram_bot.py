@@ -86,6 +86,9 @@ def git_push(commit_msg):
     """Commit và push lên GitHub"""
     try:
         os.chdir(REPO_DIR)
+        # Build trước khi commit: tạo lại ảnh WebP và mã phiên bản ?v= cho ảnh, CSS, JS.
+        # Thiếu bước này, khách vẫn thấy bản cũ do trình duyệt lưu đệm (xem _headers).
+        subprocess.run([sys.executable, os.path.join('tools', 'build.py')], capture_output=True)
         subprocess.run(['git', 'add', '-A'], check=True, capture_output=True)
         subprocess.run(['git', 'commit', '-m', commit_msg], check=True, capture_output=True)
 

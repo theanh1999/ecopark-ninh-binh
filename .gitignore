@@ -1,5 +1,8 @@
 .DS_Store
 *.webp
+# Ngoại lệ: ảnh WebP do tools/optimize_images.py tạo, website đang dùng
+!images/opt/*.webp
+!images/covers/*.webp
 bot/.env
 
 # Tệp nội bộ, có thể chứa khoá API — không đưa lên GitHub
