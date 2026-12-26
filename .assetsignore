@@ -7,3 +7,5 @@ content/
 .gitignore
 .assetsignore
 .DS_Store
+wrangler.jsonc
+.wrangler/

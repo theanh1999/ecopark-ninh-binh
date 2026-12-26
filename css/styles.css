@@ -328,6 +328,8 @@
         .product-card .price { font-size: 0.95rem; }
         .footer-bottom p { margin: 0; line-height: 1.7; }
         @media (max-width: 1399px) and (min-width: 992px) { .navbar-eco .nav-link { padding: 8px 11px !important; font-size: 0.84rem; } .navbar-eco .nav-link::after { left: 11px; right: 11px; } }
+        @media (min-width: 992px) { .navbar-eco .nav-link { white-space: nowrap; } }
+        @media (max-width: 1199px) and (min-width: 992px) { .navbar-eco .navbar-brand { font-size: 1.3rem; } .navbar-eco .nav-link { padding: 8px 7px !important; font-size: 0.8rem; } .navbar-eco .nav-link::after { left: 7px; right: 7px; } }
         @media (max-width: 768px) {
             .notice-eco, .legal-card, .landuse-box { padding: 22px 20px; }
             .landuse-row { grid-template-columns: 1fr 56px; }
