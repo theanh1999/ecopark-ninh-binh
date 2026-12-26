@@ -9,3 +9,7 @@ content/
 .DS_Store
 wrangler.jsonc
 .wrangler/
+.git
+.git/
+.github/
+node_modules/
