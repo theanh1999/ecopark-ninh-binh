@@ -34,9 +34,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // Smooth scroll for anchor links
     document.querySelectorAll('a[href^="#"]').forEach(a => {
         a.addEventListener('click', function(e) {
+            const id = this.getAttribute('href').slice(1);
+            const t = id ? document.getElementById(id) : null;
+            if (!t && id) return;
             e.preventDefault();
-            const t = document.querySelector(this.getAttribute('href'));
             if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else window.scrollTo({ top: 0, behavior: 'smooth' });
             const c = document.getElementById('navMenu');
             if (c && c.classList.contains('show') && typeof bootstrap !== 'undefined') {
                 bootstrap.Collapse.getInstance(c)?.hide();
@@ -95,6 +98,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const n = document.getElementById('name').value.trim();
         const p = document.getElementById('phone').value.trim();
         if (!n || !p) { alert('Vui lòng nhập đầy đủ họ tên và số điện thoại.'); return; }
+        const consent = document.getElementById('consent');
+        if (consent && !consent.checked) { alert('Vui lòng đánh dấu đồng ý để chúng tôi được phép liên hệ với bạn.'); return; }
 
         submitBtn.disabled = true;
         submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang gửi...';
@@ -109,9 +114,13 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         if (EMAILJS_PK === 'YOUR_PUBLIC_KEY') {
-            const body = `Họ tên: ${params.from_name}%0ASDT: ${params.phone}%0AEmail: ${params.email}%0ASP: ${params.product}%0ANhắn: ${params.message}`;
-            window.open(`mailto:Huyentrangbkit@gmail.com?subject=[Ecopark NB] Khách: ${params.from_name}&body=${body}`, '_blank');
+            // Chưa cấu hình EmailJS: mở sẵn thư trong ứng dụng email của khách và nói rõ còn một bước nữa
+            const subject = `[Ecopark Ninh Bình] Đăng ký tư vấn: ${params.from_name}`;
+            const body = [`Họ tên: ${params.from_name}`, `Số điện thoại: ${params.phone}`, `Email: ${params.email}`, `Sản phẩm quan tâm: ${params.product}`, `Lời nhắn: ${params.message}`].join('\n');
+            window.location.href = `mailto:${params.to_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
             form.style.display = 'none';
+            formSuccess.querySelector('h3').textContent = 'Còn một bước nữa';
+            formSuccess.querySelector('p').innerHTML = 'Ứng dụng email trên máy bạn vừa mở sẵn nội dung đăng ký, hãy bấm <strong>Gửi</strong> để hoàn tất. Nếu không thấy thư mở ra, vui lòng gọi <a href="tel:0966271887">0966 271 887</a> hoặc nhắn vào <a href="https://zalo.me/g/q2eclkfialgyosypld9a" target="_blank" rel="noopener">nhóm Zalo</a>.';
             formSuccess.classList.add('show');
             return;
         }
@@ -119,7 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
         emailjs.send(EMAILJS_SID, EMAILJS_TID, params)
             .then(() => { form.style.display = 'none'; formSuccess.classList.add('show'); })
             .catch(() => {
-                alert('Có lỗi. Vui lòng gọi 0912 345 678.');
+                alert('Có lỗi khi gửi. Vui lòng gọi hotline 0966 271 887.');
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Gửi đăng ký tư vấn';
             });

@@ -1,0 +1,37 @@
+{
+  "base_url": "https://ecoparkninhbinh.org",
+  "site_name": "Ecopark Ninh Bình",
+  "site_label": "ecoparkninhbinh.org",
+  "tagline": "Trang thông tin và tư vấn về dự án Ecopark Ninh Bình (Khu đô thị sinh thái phía Đông Hoa Lư)",
+  "disclosure": "ecoparkninhbinh.org là trang thông tin do một đội ngũ tư vấn bán hàng bất động sản tại Ninh Bình vận hành, không phải website chính thức của chủ đầu tư. Thông tin mang tính tham khảo, không thay thế hợp đồng và văn bản pháp lý của dự án.",
+  "phone": "0966271887",
+  "phone_display": "0966 271 887",
+  "phone_intl": "+84966271887",
+  "email": "Huyentrangbkit@gmail.com",
+  "zalo_group": "https://zalo.me/g/q2eclkfialgyosypld9a",
+  "facebook": "https://www.facebook.com/huyentrangland",
+  "tiktok": "https://www.tiktok.com/@nhadatyyen",
+  "address": "Phường Hoa Lư, tỉnh Ninh Bình",
+  "hours": "Thứ 2 — Chủ nhật: 8:00 — 20:00",
+  "author_name": "Ban tư vấn ecoparkninhbinh.org",
+  "author_role": "Đội ngũ tư vấn bán hàng bất động sản tại Ninh Bình",
+  "author_bio": "Chúng tôi đối chiếu thông tin về dự án với quyết định của cơ quan nhà nước, hồ sơ công khai và báo chí chính thống. Mỗi bài viết đều ghi ngày cập nhật và nguồn tham khảo; nội dung chưa có nguồn chính thức được ghi rõ là chưa công bố hoặc chưa xác minh.",
+  "default_image": "images/hero-banner.jpg",
+  "logo": "images/site-logo.png",
+  "posts_on_home": 6,
+  "project_legal_name": "Khu đô thị sinh thái phía Đông thành phố Hoa Lư",
+  "project_alt_names": [
+    "Ecopark Ninh Bình",
+    "Ecopark Hoa Lư",
+    "Eco Hoa Lư"
+  ],
+  "project_summary": "Dự án khu đô thị mới khoảng 163 ha tại phường Hoa Lư, tỉnh Ninh Bình, gồm 7.661 căn nhà ở, tổng vốn gần 16.443 tỷ đồng, chủ đầu tư là Công ty CP Đầu tư Eco Hoa Lư.",
+  "category_order": [
+    "Tổng quan dự án",
+    "Giá & chính sách",
+    "Pháp lý",
+    "Vị trí & hạ tầng",
+    "Thị trường",
+    "Kinh nghiệm mua nhà"
+  ]
+}

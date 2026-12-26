@@ -1,3 +1,10 @@
 .DS_Store
 *.webp
 bot/.env
+
+# Tệp nội bộ, có thể chứa khoá API — không đưa lên GitHub
+CLAUDE.md
+HUONG-DAN-DEPLOY.md
+.claude/
+__pycache__/
+*.pyc

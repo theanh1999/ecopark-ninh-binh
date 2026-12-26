@@ -1,0 +1,9 @@
+# Các thư mục/tệp nguồn không đưa lên website công khai (Cloudflare Workers static assets)
+bot/
+tools/
+content/
+.claude/
+*.md
+.gitignore
+.assetsignore
+.DS_Store
