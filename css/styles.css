@@ -426,6 +426,8 @@
             .footer { padding-bottom: 96px; }
             .back-to-top { bottom: 72px; right: 14px; width: 40px; height: 40px; }
         }
+        /* Nội dung không phụ thuộc script hiệu ứng: chỉ ẩn để chạy hiệu ứng khi AOS đã tải xong (html.aos-on do index.html gắn) */
+        html:not(.aos-on) [data-aos] { opacity: 1 !important; transform: none !important; transition: none !important; }
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
             [data-aos] { opacity: 1 !important; transform: none !important; transition: none !important; }
